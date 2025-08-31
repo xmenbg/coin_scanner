@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Scanner (Customizable)</title>
+    <!-- Sử dụng Tailwind CSS để làm giao diện đẹp và nhanh chóng -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Style cho scrollbar */
+        #results-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        #results-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        #results-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        #results-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* Custom slider styles */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #d1d5db;
+            border-radius: 5px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            margin-top: -6px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen py-8">
+    <div class="w-full max-w-xl mx-auto bg-white rounded-2xl shadow-xl p-6 md:p-8">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold text-gray-800">Crypto Scanner</h1>
+            <p id="description" class="text-gray-500 mt-2">Công cụ cho phép tùy chỉnh bộ lọc để tìm kiếm tín hiệu.</p>
+        </div>
+
+        <div class="mt-8 grid grid-cols-1 gap-6">
+            <div>
+                <label for="exchange-select" class="block text-sm font-medium text-gray-700">Chọn sàn giao dịch</label>
+                <select id="exchange-select" class="mt-1 block w-full pl-3 pr-10 py-2.5 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md shadow-sm">
+                    <option value="binance">Binance</option>
+                    <option value="okx">OKX</option>
+                </select>
+            </div>
+            
+            <!-- Filter Settings -->
+            <div class="border-t border-gray-200 pt-6 space-y-5">
+                <div>
+                    <label for="max-body-size" class="flex justify-between text-sm font-medium text-gray-700">
+                        <span>Thân nến (% Tối đa)</span>
+                        <span id="max-body-size-value" class="font-bold text-indigo-600">20%</span>
+                    </label>
+                    <input id="max-body-size" type="range" min="1" max="50" value="20" class="mt-2 w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+                 <div>
+                    <label for="min-volume-multiplier" class="flex justify-between text-sm font-medium text-gray-700">
+                        <span>Hệ số Volume (x Lần)</span>
+                        <span id="min-volume-multiplier-value" class="font-bold text-indigo-600">1.2x</span>
+                    </label>
+                    <input id="min-volume-multiplier" type="range" min="1" max="5" value="1.2" step="0.1" class="mt-2 w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+                <div>
+                    <label for="min-shadow-ratio" class="flex justify-between text-sm font-medium text-gray-700">
+                        <span>Tỷ lệ Bóng nến / Thân nến (0 = Tắt)</span>
+                         <span id="min-shadow-ratio-value" class="font-bold text-indigo-600">2.5x</span>
+                    </label>
+                    <input id="min-shadow-ratio" type="range" min="0" max="10" value="2.5" step="0.1" class="mt-2 w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+            </div>
+
+            <button id="scan-btn" class="w-full bg-indigo-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none">
+                <span id="btn-text">Bắt đầu quét</span>
+                <span id="btn-loader" class="hidden">
+                    <svg class="animate-spin h-5 w-5 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Đang xử lý...
+                </span>
+            </button>
+        </div>
+
+        <div class="mt-8">
+            <div id="status" class="text-center text-gray-600 mb-4 h-5"></div>
+            <div id="results-container" class="bg-gray-50 p-4 rounded-lg min-h-[150px] max-h-[300px] overflow-y-auto border border-gray-200">
+                <p id="placeholder" class="text-gray-400 text-center">Kết quả sẽ được hiển thị ở đây.</p>
+                <div id="results" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const scanBtn = document.getElementById('scan-btn');
+        const exchangeSelect = document.getElementById('exchange-select');
+        const resultsDiv = document.getElementById('results');
+        const statusDiv = document.getElementById('status');
+        const placeholder = document.getElementById('placeholder');
+        const btnText = document.getElementById('btn-text');
+        const btnLoader = document.getElementById('btn-loader');
+        
+        // Filter Inputs
+        const maxBodySizeSlider = document.getElementById('max-body-size');
+        const minVolumeMultiplierSlider = document.getElementById('min-volume-multiplier');
+        const minShadowRatioSlider = document.getElementById('min-shadow-ratio');
+
+        // Filter Value Displays
+        const maxBodySizeValue = document.getElementById('max-body-size-value');
+        const minVolumeMultiplierValue = document.getElementById('min-volume-multiplier-value');
+        const minShadowRatioValue = document.getElementById('min-shadow-ratio-value');
+
+        // --- Update UI on Slider Change ---
+        maxBodySizeSlider.addEventListener('input', (e) => {
+            maxBodySizeValue.textContent = `${e.target.value}%`;
+        });
+        minVolumeMultiplierSlider.addEventListener('input', (e) => {
+            minVolumeMultiplierValue.textContent = `${parseFloat(e.target.value).toFixed(1)}x`;
+        });
+         minShadowRatioSlider.addEventListener('input', (e) => {
+            minShadowRatioValue.textContent = `${parseFloat(e.target.value).toFixed(1)}x`;
+        });
+
+        async function getTickers(exchange) {
+            statusDiv.textContent = `Đang lấy danh sách coin từ ${exchange.toUpperCase()}...`;
+            try {
+                if (exchange === 'binance') {
+                    const response = await fetch("https://api.binance.com/api/v3/exchangeInfo");
+                    const data = await response.json();
+                    return data.symbols
+                        .filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING' && !s.symbol.includes('UP') && !s.symbol.includes('DOWN'))
+                        .map(s => ({ apiSymbol: s.symbol }));
+                } else if (exchange === 'okx') {
+                    const response = await fetch("https://www.okx.com/api/v5/public/instruments?instType=SPOT");
+                    const data = await response.json();
+                    return data.data
+                        .filter(t => t.instId.endsWith('-USDT') && t.state === 'live')
+                        .map(t => ({ apiSymbol: t.instId }));
+                }
+            } catch (error) {
+                console.error(`Lỗi khi lấy tickers từ ${exchange}:`, error);
+                statusDiv.textContent = `Lỗi: Không thể lấy danh sách coin từ ${exchange.toUpperCase()}.`;
+                return [];
+            }
+        }
+
+        async function fetchOHLCV(symbol, exchange) {
+            try {
+                let url = '';
+                const limit = 30; // Lấy 30 nến để có đủ dữ liệu
+                if (exchange === 'binance') {
+                    url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=3d&limit=${limit}`;
+                } else if (exchange === 'okx') {
+                    url = `https://www.okx.com/api/v5/market/candles?instId=${symbol}&bar=3D&limit=${limit}`;
+                }
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (exchange === 'binance' && Array.isArray(data)) {
+                    return data.map(k => [k[0], ...k.slice(1, 6).map(Number)]);
+                } else if (exchange === 'okx' && data.data) {
+                     return data.data.map(k => [k[0], ...k.slice(1, 6).map(Number)]).reverse();
+                }
+                return null;
+            } catch (error) {
+                return null;
+            }
+        }
+        
+        function isSignalCandle(candle, baselineVolume, params) {
+            const [, o, h, l, c, v] = candle;
+            const body = Math.abs(c - o);
+            const candleRange = h - l;
+            if (candleRange === 0) return false;
+
+            const upperShadow = h - Math.max(o, c);
+            const lowerShadow = Math.min(o, c) - l;
+
+            const isSmallBody = body <= params.maxBodySize * candleRange;
+            const hasHighVolume = v > params.minVolumeMultiplier * baselineVolume;
+            // Bỏ qua điều kiện bóng nến nếu body=0 hoặc ratio=0
+            const hasSignificantShadows = params.minShadowRatio === 0 || body === 0 || (upperShadow + lowerShadow) >= params.minShadowRatio * body;
+            
+            return isSmallBody && hasHighVolume && hasSignificantShadows;
+        }
+
+        async function handleScan() {
+            scanBtn.disabled = true;
+            btnText.classList.add('hidden');
+            btnLoader.classList.remove('hidden');
+            resultsDiv.innerHTML = '';
+            placeholder.style.display = 'none';
+
+            // Đọc các giá trị từ thanh trượt
+            const params = {
+                maxBodySize: parseFloat(maxBodySizeSlider.value) / 100,
+                minVolumeMultiplier: parseFloat(minVolumeMultiplierSlider.value),
+                minShadowRatio: parseFloat(minShadowRatioSlider.value)
+            };
+
+            const selectedExchange = exchangeSelect.value;
+            const tickers = await getTickers(selectedExchange);
+            
+            if (!tickers || tickers.length === 0) {
+                resetUI();
+                return;
+            }
+            
+            let foundCoins = new Set();
+            const BATCH_SIZE = 10;
+            
+            for (let i = 0; i < tickers.length; i += BATCH_SIZE) {
+                const batch = tickers.slice(i, i + BATCH_SIZE);
+                statusDiv.textContent = `Đang quét: ${i + batch.length}/${tickers.length} coins...`;
+                
+                const promises = batch.map(async (ticker) => {
+                    const ohlcv = await fetchOHLCV(ticker.apiSymbol, selectedExchange);
+                    
+                    if (ohlcv && ohlcv.length >= 20) {
+                        const volumeData = ohlcv.slice(0, -6).map(c => c[5]);
+                        if (volumeData.length === 0) return null;
+                        
+                        const sortedVolumes = [...volumeData].sort((a, b) => a - b);
+                        const medianVolume = sortedVolumes[Math.floor(sortedVolumes.length / 2)];
+
+                        const candlesToScan = ohlcv.slice(-6);
+                        for (const candle of candlesToScan) {
+                            if (isSignalCandle(candle, medianVolume, params)) {
+                                return ticker.apiSymbol;
+                            }
+                        }
+                    }
+                    return null;
+                });
+
+                const batchResults = await Promise.all(promises);
+                
+                batchResults.forEach(result => {
+                    if (result && !foundCoins.has(result)) {
+                        foundCoins.add(result);
+                        const coinElement = document.createElement('div');
+                        coinElement.className = 'bg-indigo-100 text-indigo-800 text-sm font-semibold p-2 rounded-md text-center shadow-sm';
+                        coinElement.textContent = result.replace('-', '');
+                        resultsDiv.appendChild(coinElement);
+                    }
+                });
+            }
+
+            statusDiv.textContent = `Hoàn thành! Tìm thấy ${foundCoins.size} coin thỏa điều kiện.`;
+            if (foundCoins.size === 0) {
+                placeholder.textContent = `Không tìm thấy đồng coin nào thỏa mãn điều kiện trên sàn ${selectedExchange.toUpperCase()}.`;
+                placeholder.style.display = 'block';
+            }
+            resetUI(true);
+        }
+        
+        function resetUI(isFinished = false) {
+             scanBtn.disabled = false;
+             btnText.classList.remove('hidden');
+             btnLoader.classList.add('hidden');
+             if(!isFinished){
+                statusDiv.textContent = '';
+                placeholder.style.display = 'block';
+                placeholder.textContent = 'Kết quả sẽ được hiển thị ở đây.';
+             }
+        }
+
+        // --- Event Listeners ---
+        scanBtn.addEventListener('click', handleScan);
+    </script>
+</body>
+</html>
+
